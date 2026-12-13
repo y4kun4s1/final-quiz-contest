@@ -1,5 +1,5 @@
 -- 작성: 2026-12-13 15:10 (KST)
--- 초안(Supabase 연결 전, 아직 실행해 보지 않음). 연결 뒤 Supabase MCP로 적용하고 오류를 고친다.
+-- Supabase에 마이그레이션 qz_schema_v1로 적용해 시험했다(docs/test-results/db-rules-1.md). 이 파일은 그 정의와 같다.
 -- 마감 판에서는 MCP로 실제 DB에서 내보낸 정의로 교체한다(공고 2.7.2항).
 --
 -- 설계 요약

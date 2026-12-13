@@ -12,7 +12,7 @@ async function setRole(formData: FormData) {
   const role = String(formData.get("role") ?? "");
   const name = String(formData.get("display_name") ?? "").trim();
   const { error } = await supabase.rpc("qz_set_role", { p_role: role, p_display_name: name });
-  if (error) redirect(`/onboarding?error=${encodeURIComponent("역할을 정하지 못했습니다. 이름과 역할을 확인하세요.")}`);
+  if (error) redirect("/onboarding?error=1");
   redirect("/");
 }
 
@@ -39,7 +39,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         </fieldset>
         <SubmitButton pendingText="저장 중… 잠시만 기다려 주세요">정하기</SubmitButton>
       </form>
-      {sp.error && <p role="alert">{sp.error}</p>}
+      {/* 주소의 문구를 그대로 보여 주지 않고, 정해 둔 문구만 보여 준다(문구 위조 방지) */}
+      {sp.error && <p role="alert">역할을 정하지 못했습니다. 이름과 역할을 확인하세요.</p>}
     </section>
   );
 }
