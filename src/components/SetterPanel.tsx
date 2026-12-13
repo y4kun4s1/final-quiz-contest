@@ -1,7 +1,7 @@
 // 작성: 2026-12-13 15:02 (KST)
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { aiDraft, deleteQuestion, saveQuestion, saveSource, setApproval, type R } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
@@ -20,14 +20,25 @@ export default function SetterPanel(props: { contestId: string; started: boolean
   const [source, setSource] = useState(props.sourceText);
   const [f, setF] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [working, setWorking] = useState(""); // 지금 하고 있는 일(화면에 보여 줄 문구)
+  const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
-  async function run(p: Promise<R>, after?: (r: R) => void) {
+  // 서버 동작을 실행하는 동안 단추를 잠그고 무엇을 하는 중인지 보여 준다. 오류가 나도 반드시 풀린다.
+  async function run(p: Promise<R>, what: string, after?: (r: R) => void) {
     setBusy(true);
-    const r = await p;
-    setResult(r.result);
-    setBusy(false);
-    after?.(r);
-    router.refresh();
+    setWorking(what);
+    try {
+      const r = await p;
+      setResult(r.result);
+      after?.(r);
+      router.refresh();
+    } catch {
+      setResult("실패: 서버와 통신하지 못했습니다. 잠시 뒤 다시 시도하세요.");
+    } finally {
+      setBusy(false);
+      setWorking("");
+    }
   }
 
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -38,6 +49,11 @@ export default function SetterPanel(props: { contestId: string; started: boolean
       id: q.id, body: q.body, c1: q.choices[0], c2: q.choices[1], c3: q.choices[2], c4: q.choices[3],
       correct: String(q.correct_choice), criterion: q.criterion, evidence: q.evidence, evidenceSource: q.evidence_source,
     });
+    // 수정 양식은 화면 위쪽에 있으므로 그곳으로 이동해 눈에 보이게 한다.
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      bodyRef.current?.focus({ preventScroll: true });
+    });
   }
 
   function onSave(e: React.FormEvent) {
@@ -47,6 +63,7 @@ export default function SetterPanel(props: { contestId: string; started: boolean
         id: f.id, body: f.body, choices: [f.c1, f.c2, f.c3, f.c4], correct: Number(f.correct),
         criterion: f.criterion, evidence: f.evidence, evidenceSource: f.evidenceSource,
       }),
+      "문항을 저장하는 중…",
       (r) => { if (r.ok) setF(EMPTY); },
     );
   }
@@ -56,6 +73,9 @@ export default function SetterPanel(props: { contestId: string; started: boolean
 
   return (
     <div>
+      {busy && working && (
+        <p className="working" role="status" aria-live="polite">⏳ {working}</p>
+      )}
       {started ? (
         <p>대회가 시작되어 자료, 문항, 승인을 더는 바꿀 수 없습니다.</p>
       ) : (
@@ -66,15 +86,15 @@ export default function SetterPanel(props: { contestId: string; started: boolean
             <label>자료(붙여 넣은 글)
               <textarea data-testid="source-text" rows={6} value={source} onChange={(e) => setSource(e.target.value)} maxLength={20000} />
             </label>
-            <button type="button" data-testid="source-save" disabled={busy} onClick={() => run(saveSource(contestId, source))}>자료 저장</button>{" "}
-            <button type="button" data-testid="ai-draft" disabled={busy} onClick={() => run(aiDraft(contestId, source))}>AI로 문항 초안 만들기</button>
+            <button type="button" data-testid="source-save" disabled={busy} onClick={() => run(saveSource(contestId, source), "자료를 저장하는 중…")}>자료 저장</button>{" "}
+            <button type="button" data-testid="ai-draft" disabled={busy} onClick={() => run(aiDraft(contestId, source), "AI가 문항 초안을 만드는 중… 최대 45초 걸릴 수 있습니다.")}>AI로 문항 초안 만들기</button>
           </div>
 
-          <form onSubmit={onSave} className="card">
-            <h2>{f.id ? "문항 수정" : "문항 직접 넣기"}</h2>
+          <form ref={formRef} onSubmit={onSave} className={f.id ? "card editing" : "card"}>
+            <h2>{f.id ? "문항 수정 (아래 초안의 내용을 불러왔습니다)" : "문항 직접 넣기"}</h2>
             <p>저장하면 초안이 됩니다. 승인한 문항만 대회에 쓰입니다.</p>
             <label>본문
-              <textarea data-testid="question-body" rows={2} value={f.body} onChange={set("body")} required />
+              <textarea ref={bodyRef} data-testid="question-body" rows={2} value={f.body} onChange={set("body")} required />
             </label>
             <label>선택지 1<input data-testid="question-choice-1" value={f.c1} onChange={set("c1")} required /></label>
             <label>선택지 2<input data-testid="question-choice-2" value={f.c2} onChange={set("c2")} required /></label>
@@ -92,7 +112,7 @@ export default function SetterPanel(props: { contestId: string; started: boolean
             <label>근거의 출처(자료를 어디서 가져왔는지)
               <input data-testid="question-evidence-source" value={f.evidenceSource} onChange={set("evidenceSource")} />
             </label>
-            <button type="submit" data-testid="question-save" disabled={busy}>저장</button>{" "}
+            <button type="submit" data-testid="question-save" disabled={busy}>{busy && working.startsWith("문항을 저장") ? "저장 중…" : "저장"}</button>{" "}
             {f.id && <button type="button" onClick={() => setF(EMPTY)}>수정 취소</button>}
           </form>
         </>
@@ -105,9 +125,9 @@ export default function SetterPanel(props: { contestId: string; started: boolean
           <QuestionView q={q} />
           {!started && (
             <p>
-              <button type="button" data-testid="question-approve" disabled={busy} onClick={() => run(setApproval(q.id, true))}>승인</button>{" "}
+              <button type="button" data-testid="question-approve" disabled={busy} onClick={() => run(setApproval(q.id, true), "승인하는 중…")}>승인</button>{" "}
               <button type="button" disabled={busy} onClick={() => edit(q)}>수정</button>{" "}
-              <button type="button" disabled={busy} onClick={() => run(deleteQuestion(q.id))}>삭제</button>
+              <button type="button" disabled={busy} onClick={() => run(deleteQuestion(q.id), "삭제하는 중…")}>삭제</button>
             </p>
           )}
         </div>
@@ -120,8 +140,8 @@ export default function SetterPanel(props: { contestId: string; started: boolean
           <QuestionView q={q} />
           {!started && (
             <p>
-              <button type="button" data-testid="question-unapprove" disabled={busy} onClick={() => run(setApproval(q.id, false))}>승인 취소</button>{" "}
-              <button type="button" disabled={busy} onClick={() => run(deleteQuestion(q.id))}>삭제</button>
+              <button type="button" data-testid="question-unapprove" disabled={busy} onClick={() => run(setApproval(q.id, false), "승인을 취소하는 중…")}>승인 취소</button>{" "}
+              <button type="button" disabled={busy} onClick={() => run(deleteQuestion(q.id), "삭제하는 중…")}>삭제</button>
             </p>
           )}
         </div>
