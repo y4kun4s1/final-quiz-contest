@@ -17,3 +17,4 @@ th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; }
 fieldset { margin: 12px 0; }
 [role="alert"] { color: #b00020; }
 .card { background: #fff; border: 1px solid #ddd; padding: 12px 16px; margin: 12px 0; border-radius: 6px; }
+.result { background: #eef4ff; border: 1px solid #9bb8e8; padding: 8px 12px; border-radius: 6px; }
