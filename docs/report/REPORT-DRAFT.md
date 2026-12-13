@@ -123,7 +123,7 @@ erDiagram
 | `qz_attempts` | id, contest_id, player_id, started_at, submitted_at, score, leave_count*, question_order*, choice_perms* | `unique(contest_id, player_id)`: 한 대회에 한 번만 응시 |
 | `qz_responses` | attempt_id, question_id, choice | PK `(attempt_id, question_id)`, 선택은 섞기 전 번호 |
 
-(*) 공고 2.7.3항의 필수 열 외에 추가한 열. README에 명시해야 한다【확인 필요: README는 아직 기본 문서 상태】.
+(*) 공고 2.7.3항의 필수 열 외에 추가한 열. README의 "추가한 열" 항목에 명시했다(커밋 `548e721`).
 
 **핵심 규칙과 위치**
 - 승인 규칙 4가지(최상급 표현에는 판단 기준 필요, 근거 문장이 자료에 있어야 함, 근거의 출처 필수, 선택지 4개 서로 달라야 함): `qz_questions_guard` 트리거와 승인 RPC
@@ -284,6 +284,7 @@ erDiagram
 ### 5.3 배포
 
 - 배포 주소에 로그인 없이 접속하면 HTTP 200, 푸터에 `build-sha`와 `submitter`가 보이는 것을 확인했다(클로드가 `curl`로 확인).
+- 커밋 `4d452be` 배포본의 응답 헤더에 `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` 등 4개가 붙은 것을 `curl`로 확인했다(3.3절). 로그인 없이 응시 화면·역할 선택 화면 주소로 직접 들어가면 `/login`으로 보내지는 것(HTTP 307)도 `curl`로 확인했다.
 - 처음 추측한 다른 주소는 Vercel 로그인(SSO) 보호 화면으로 이동했다. 제출용 주소는 Vercel의 Domains 항목에서 직접 확인한 값만 쓴다.
 - 비밀 값은 저장소와 대화에 올리지 않았다. 올리기 전에 기록 전체에서 키 패턴을 검색해 실제 값이 없음을 확인했다(`sb_secret_...`는 사용법 주석의 자리표시만 검색됨).
 
