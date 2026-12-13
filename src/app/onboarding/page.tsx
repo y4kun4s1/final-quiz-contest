@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import SubmitButton from "@/components/SubmitButton";
+import Hero from "@/components/Hero";
 
 async function setRole(formData: FormData) {
   "use server";
@@ -25,9 +26,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
   return (
     <section>
-      <h1>역할 선택</h1>
-      <p>역할은 한 번 정하면 바꿀 수 없습니다.</p>
-      <form action={setRole}>
+      <Hero kicker="WELCOME" title="역할 선택"><p>역할은 한 번 정하면 바꿀 수 없습니다.</p></Hero>
+      <form action={setRole} className="card auth">
         <label>
           표시 이름
           <input name="display_name" defaultValue={defaultName} maxLength={40} required />

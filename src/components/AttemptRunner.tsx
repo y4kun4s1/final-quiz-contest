@@ -6,6 +6,7 @@ import Link from "next/link";
 import { recordLeave, submitAttempt } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
 import { startLoading } from "@/components/LoadingPopup";
+import Hero from "@/components/Hero";
 
 export type AQ = { id: string; body: string; choices: { n: number; text: string }[] };
 
@@ -72,7 +73,7 @@ export default function AttemptRunner(props: {
   const over = left !== null && left < 0;
   return (
     <section>
-      <h1>응시</h1>
+      <Hero kicker="ATTEMPT" title="응시"><p>한 번 시작하면 다시 시작할 수 없습니다. 새로 고쳐도 이어서 풀 수 있습니다.</p></Hero>
       <div className={over ? "timer over" : "timer"}>
         {left === null ? <span /> : over ? (
           <span>제한 시간이 지났습니다. 지금 제출하면 지각으로 기록되어 0점이고 순위표에 오르지 않습니다.</span>

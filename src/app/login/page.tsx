@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { startLoading } from "@/components/LoadingPopup";
+import Hero from "@/components/Hero";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,10 +51,9 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="auth">
-      <h1>로그인</h1>
-      <p className="lead">깃허브 계정이나 이메일로 들어옵니다.</p>
-      <div className="card">
+    <section>
+      <Hero kicker="SIGN IN" title="로그인"><p>깃허브 계정이나 이메일로 들어옵니다.</p></Hero>
+      <div className="card auth">
         <button type="button" className="wide" data-testid="login-github" onClick={onGithub} disabled={busy}>
           {busy ? "처리 중…" : "깃허브로 로그인"}
         </button>
