@@ -63,6 +63,10 @@ export async function deleteQuestion(questionId: string): Promise<R> {
   return { ok: true, result: "삭제함" };
 }
 
+// 무료 모델 목록(OpenRouter 모델 목록에서 가격이 0인 것, 2026-12-13 확인). 앞의 것이 실패하면 다음 것을 쓴다.
+const FREE_MODELS = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "openrouter/free"];
+const isFreeModel = (m: string) => m.endsWith(":free") || m === "openrouter/free";
+
 type Draft = {
   body?: unknown; choices?: unknown; correct_choice?: unknown;
   criterion?: unknown; evidence?: unknown; evidence_source?: unknown;
@@ -88,17 +92,20 @@ export async function aiDraft(contestId: string, sourceText: string): Promise<R>
     `규칙: evidence는 자료에 있는 문장을 한 글자도 바꾸지 말고 그대로 복사한다. 선택지 4개는 서로 달라야 한다. ` +
     `가능하면 '가장, 최초, 최고, 제일, 최대, 최소' 표현을 쓰지 않는다(쓰면 criterion에 무엇으로 언제 기준인지 적는다).\n\n자료:\n${sourceText}`;
 
+  // 무료 모델만 쓴다. OPENROUTER_MODEL(쉼표로 여러 개)로 바꿔도 ":free" 모델이나 openrouter/free 만 허용한다.
+  const models = (process.env.OPENROUTER_MODEL ? process.env.OPENROUTER_MODEL.split(",") : FREE_MODELS)
+    .map((m) => m.trim())
+    .filter(isFreeModel)
+    .slice(0, 3);
+  if (models.length === 0) return fail("무료 모델이 설정되지 않음");
+
   let content = "";
   try {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL ?? "anthropic/claude-haiku-4.5",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      }),
-      signal: AbortSignal.timeout(40000),
+      body: JSON.stringify({ models, messages: [{ role: "user", content: prompt }] }),
+      signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) return fail(`AI 서비스 응답 ${res.status}`);
     const json = await res.json();
