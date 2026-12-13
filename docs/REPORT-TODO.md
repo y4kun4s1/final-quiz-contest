@@ -80,3 +80,11 @@
 - 조치: 시험용 대회·응시 데이터를 삭제(트리거를 잠시 끄고 `qa-*@t.test` 계정의 대회만 삭제, 삭제 뒤 트리거 전부 활성 확인), 의미 있는 시험 데이터 `tests/fixtures/solar-system.json`(태양계 개요 자료와 문항 6개, 막혀야 하는 초안 4종)과 `scripts/seed-test-contest.mjs`를 추가
 - 시험용 계정 3개(`qa-*@t.test`)는 다시 시험하려고 남겨 둠. **시험이 모두 끝나면 삭제할 것** (Supabase 대시보드의 Authentication에서 삭제하거나 Admin API 사용. `qz_profiles`는 계정 삭제 시 연쇄 삭제됨)
 - 보고서에 캡처를 쓸 때는 이 의미 있는 데이터로 다시 찍을 것
+
+## H. 배포 진행 (2026-12-13)
+
+- 깃허브 저장소 `y4kun4s1/final-quiz-contest` 를 비공개로 만들고 `main`을 push함 (원격 `origin`). 공개 전환은 마감 뒤 12/15 08:00 전에 **본인이** 해야 함
+- 아래는 **본인이 직접 하고 화면 캡처를 남길 것**(보고서 3.3절 7번: 깃허브 로그인 설정 과정과 로그인해 앱을 쓴 화면)
+  - [ ] Vercel에서 저장소 가져오기(Import), 환경 변수 입력, 배포 주소 확인
+  - [ ] GitHub OAuth 앱 만들기(콜백 주소는 Supabase 쪽 주소), Supabase에서 GitHub 제공자 켜기, Site URL·Redirect URL 등록
+  - [ ] 깃허브 계정으로 로그인해 앱을 쓰는 화면 캡처
