@@ -1,0 +1,44 @@
+// 작성: 2026-12-13 14:45 (KST)
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+
+async function setRole(formData: FormData) {
+  "use server";
+  const { supabase, user, profile } = await getSession();
+  if (!user) redirect("/login");
+  if (profile) redirect("/");
+  const role = String(formData.get("role") ?? "");
+  const name = String(formData.get("display_name") ?? "").trim();
+  const { error } = await supabase.rpc("qz_set_role", { p_role: role, p_display_name: name });
+  if (error) redirect(`/onboarding?error=${encodeURIComponent("역할을 정하지 못했습니다. 이름과 역할을 확인하세요.")}`);
+  redirect("/");
+}
+
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { user, profile } = await getSession();
+  if (!user) redirect("/login");
+  if (profile) redirect("/");
+  const sp = await searchParams;
+  const meta = (user.user_metadata ?? {}) as Record<string, string>;
+  const defaultName = meta.user_name ?? meta.name ?? "";
+
+  return (
+    <section>
+      <h1>역할 선택</h1>
+      <p>역할은 한 번 정하면 바꿀 수 없습니다.</p>
+      <form action={setRole}>
+        <label>
+          표시 이름
+          <input name="display_name" defaultValue={defaultName} maxLength={40} required />
+        </label>
+        <fieldset>
+          <legend>역할</legend>
+          <label><input type="radio" name="role" value="player" defaultChecked /> 응시자</label>
+          <label><input type="radio" name="role" value="setter" /> 출제자</label>
+        </fieldset>
+        <button type="submit">정하기</button>
+      </form>
+      {sp.error && <p role="alert">{sp.error}</p>}
+    </section>
+  );
+}
