@@ -157,7 +157,7 @@ erDiagram
 
 | 도구 | 지적(요약) | 받아들였나 | 근거(내가 직접 실행한 것, 커밋) |
 |---|---|---|---|
-| `reviewer-security` | 배포 앱에 `X-Frame-Options`, CSP가 없어 클릭재킹이 이론상 가능 (낮음) | 받아들임 | 고치기 전: `curl -I https://final-quiz-contest-skur.vercel.app/` 응답에 `Strict-Transport-Security`만 있고 두 헤더가 없음(`git log -1`이 `548e721`). 고침: 커밋 `59f096d`(`next.config.ts`). 로컬 빌드에서 4개 헤더가 붙음을 `curl -I`로 확인. **배포 뒤 다시 `curl -I`로 확인할 것** 【확인 필요】 |
+| `reviewer-security` | 배포 앱에 `X-Frame-Options`, CSP가 없어 클릭재킹이 이론상 가능 (낮음) | 받아들임 | 고치기 전: `curl -I https://final-quiz-contest-skur.vercel.app/` 응답에 `Strict-Transport-Security`만 있고 두 헤더가 없음(`git log -1`이 `548e721`). 고침: 커밋 `59f096d`(`next.config.ts`). 로컬 빌드에서 4개 헤더가 붙음을 `curl -I`로 확인. 배포 뒤: 푸터 `build-sha`가 `4d452be`인 배포 앱 응답에 `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`가 붙음(같은 `curl` 명령, 2026-12-13). 【본인이 같은 명령을 터미널에서 직접 실행해 캡처할 것】 |
 | `reviewer-security` | `/onboarding?error=임의문구`가 주소의 문구를 그대로 경고 칸에 보임 (낮음, 문구 위조) | 받아들임 | 코드를 읽어 확인(`src/app/onboarding/page.tsx` 42행). 고침: 커밋 `59f096d`(주소에는 `error=1`만 두고 고정 문구를 보임). 실행 시험은 하지 않음 |
 | `reviewer-security` | 이 `schema.sql`이 실제 DB와 같은지 확인 못 함 | 직접 확인함 | `pg_proc`·`has_table_privilege`·`has_function_privilege` 조회(Supabase MCP): 5개 테이블 RLS 켜짐, `anon`·`authenticated`의 테이블 직접 쓰기 권한 없음, `source_text`·`correct_choice`·`choice_perms`는 두 역할 모두 열 읽기 불가, `anon`이 실행할 수 있는 함수는 `qz_get_contest`·`qz_get_leaderboard`·`qz_list_contests`뿐, 마이그레이션은 `qz_schema_v1` 하나. 【캡처: 이 조회 대화 화면】 |
 | `reviewer-rules`, `reviewer-security` | `schema.sql` 머리말이 "아직 실행해 보지 않음"이라 검증 안 된 초안처럼 보임 | 받아들임(문구 오류) | 실제로는 적용·시험되었고 머리말이 낡은 것이었음. 고침: 커밋 `59f096d` |
