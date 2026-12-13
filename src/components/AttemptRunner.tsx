@@ -33,8 +33,11 @@ export default function AttemptRunner(props: {
 
   // 응시 화면 이탈 기록: 막지 않고 횟수만 센다. 탭 전환과 창 전환이 한 번에 두 번 세어지지 않게 한다.
   useEffect(() => {
+    // 새로 고침이나 화면 이동은 이탈이 아니다(공고 2.2절 4번). 떠나는 중이면 세지 않는다.
+    let unloading = false;
+    const onUnload = () => { unloading = true; };
     const leaveOnce = () => {
-      if (away.current || doneRef.current) return;
+      if (away.current || doneRef.current || unloading) return;
       away.current = true;
       recordLeave(attemptId).then((r) => { if (r.ok) setLeave(r.count); });
     };
@@ -43,10 +46,14 @@ export default function AttemptRunner(props: {
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("blur", leaveOnce);
     window.addEventListener("focus", back);
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("pagehide", onUnload);
     return () => {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("blur", leaveOnce);
       window.removeEventListener("focus", back);
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("pagehide", onUnload);
     };
   }, [attemptId]);
 
