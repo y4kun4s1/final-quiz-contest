@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { aiDraft, deleteQuestion, saveQuestion, saveSource, setApproval, type R } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
+import { startLoading } from "@/components/LoadingPopup";
 
 export type Q = {
   id: string; body: string; choices: string[]; correct_choice: number; approved: boolean;
@@ -28,6 +29,7 @@ export default function SetterPanel(props: { contestId: string; started: boolean
   async function run(p: Promise<R>, what: string, after?: (r: R) => void) {
     setBusy(true);
     setWorking(what);
+    const stop = startLoading(what, 60000);
     try {
       const r = await p;
       setResult(r.result);
@@ -36,6 +38,7 @@ export default function SetterPanel(props: { contestId: string; started: boolean
     } catch {
       setResult("실패: 서버와 통신하지 못했습니다. 잠시 뒤 다시 시도하세요.");
     } finally {
+      stop();
       setBusy(false);
       setWorking("");
     }
@@ -73,9 +76,6 @@ export default function SetterPanel(props: { contestId: string; started: boolean
 
   return (
     <div>
-      {busy && working && (
-        <p className="working" role="status" aria-live="polite">⏳ {working}</p>
-      )}
       {started ? (
         <p>대회가 시작되어 자료, 문항, 승인을 더는 바꿀 수 없습니다.</p>
       ) : (

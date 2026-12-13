@@ -1,9 +1,13 @@
 // 작성: 2026-12-13 14:45 (KST)
 import type { Metadata } from "next";
+import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ResultProvider, ResultBox } from "@/components/ResultProvider";
+import LoadingPopup from "@/components/LoadingPopup";
+
+const sans = Noto_Sans_KR({ weight: ["400", "500", "600", "700", "800"], display: "swap", preload: false, variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "공정한 온라인 퀴즈 대회",
@@ -12,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={sans.variable}>
       <body>
         <ResultProvider>
           <Header />
@@ -21,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
         </ResultProvider>
+        <LoadingPopup />
         <Footer />
       </body>
     </html>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { recordLeave, submitAttempt } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
+import { startLoading } from "@/components/LoadingPopup";
 
 export type AQ = { id: string; body: string; choices: { n: number; text: string }[] };
 
@@ -59,8 +60,10 @@ export default function AttemptRunner(props: {
 
   async function onSubmit() {
     setBusy(true);
+    const stop = startLoading("답안을 제출하는 중…");
     const list = Object.entries(answers).map(([question_id, choice]) => ({ question_id, choice }));
     const r = await submitAttempt(attemptId, list);
+    stop();
     setResult(r.result);
     setBusy(false);
     if (r.ok) { setDone(true); doneRef.current = true; }
@@ -70,12 +73,14 @@ export default function AttemptRunner(props: {
   return (
     <section>
       <h1>응시</h1>
-      <p>
-        {left === null ? "" : over
-          ? "제한 시간이 지났습니다. 지금 제출하면 지각으로 기록되어 0점이고 순위표에 오르지 않습니다."
-          : `남은 시간 ${Math.floor(left / 60)}분 ${left % 60}초 (제한 시간 5분)`}
-      </p>
-      <p>응시 화면을 {leave}번 벗어났습니다. 이 횟수는 출제자에게 보입니다.</p>
+      <div className={over ? "timer over" : "timer"}>
+        {left === null ? <span /> : over ? (
+          <span>제한 시간이 지났습니다. 지금 제출하면 지각으로 기록되어 0점이고 순위표에 오르지 않습니다.</span>
+        ) : (
+          <span>남은 시간 <span className="time">{Math.floor(left / 60)}분 {left % 60}초</span> <small>(제한 시간 5분)</small></span>
+        )}
+        <small>화면을 벗어난 횟수 {leave}번 · 출제자에게 보입니다</small>
+      </div>
 
       {questions.map((q, i) => (
         <div className="card" key={q.id} data-testid="attempt-question">

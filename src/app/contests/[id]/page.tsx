@@ -46,9 +46,11 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   return (
     <section>
       <h1>{c.title}</h1>
-      <p>출제자 {c.setter_name}</p>
-      <p>시작 {fmtKst(c.starts_at)} · 종료 {fmtKst(c.ends_at)} (한국 시각)</p>
-      <p>정답 공개 {fmtKst(c.reveal_at)} (종료 시각 + 제한 시간 5분) · 응시 제한 시간 5분</p>
+      <div className="meta">
+        <p>출제자 {c.setter_name}</p>
+        <p>시작 {fmtKst(c.starts_at)} · 종료 {fmtKst(c.ends_at)} (한국 시각)</p>
+        <p>정답 공개 {fmtKst(c.reveal_at)} (종료 시각 + 제한 시간 5분) · 응시 제한 시간 5분</p>
+      </div>
 
       {/* 출제자 */}
       {c.is_owner && (

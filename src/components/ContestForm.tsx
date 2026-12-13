@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createContest } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
+import { startLoading } from "@/components/LoadingPopup";
 
 export default function ContestForm() {
   const router = useRouter();
@@ -17,10 +18,15 @@ export default function ContestForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    const stop = startLoading("대회를 만드는 중…");
     const r = await createContest(title, starts, ends);
     setResult(r.result);
-    setBusy(false);
-    if (r.ok && r.id) router.push(`/contests/${r.id}`);
+    if (r.ok && r.id) {
+      router.push(`/contests/${r.id}`);
+    } else {
+      stop();
+      setBusy(false);
+    }
   }
 
   return (

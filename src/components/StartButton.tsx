@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { startAttempt } from "@/app/actions";
 import { useResult } from "@/components/ResultProvider";
+import { startLoading } from "@/components/LoadingPopup";
 
 export default function StartButton({ contestId }: { contestId: string }) {
   const router = useRouter();
@@ -13,11 +14,14 @@ export default function StartButton({ contestId }: { contestId: string }) {
 
   async function onClick() {
     setBusy(true);
+    const stop = startLoading("응시를 시작하는 중…");
     const r = await startAttempt(contestId);
-    setBusy(false);
     if (r.ok) {
+      // 응시 화면으로 넘어갈 때까지 팝업을 둔다(화면이 바뀌면 자동으로 지워짐)
       router.push(`/contests/${contestId}/attempt`);
     } else {
+      stop();
+      setBusy(false);
       setResult(r.result);
     }
   }
