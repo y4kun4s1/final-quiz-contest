@@ -1,0 +1,8 @@
+# 작성: 2026-12-13 14:30 (KST)
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+.vercel/
