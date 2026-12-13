@@ -86,11 +86,23 @@ export async function aiDraft(contestId: string, sourceText: string): Promise<R>
   if (sourceText.trim().length < 20) return fail("자료가 너무 짧음");
 
   const prompt =
-    `다음 자료만 근거로 4지선다 문항 3개를 만들어라. JSON 객체 하나만 출력한다. 형식:\n` +
-    `{"questions":[{"body":"문항","choices":["1","2","3","4"],"correct_choice":1,` +
-    `"criterion":"","evidence":"자료에서 그대로 복사한 문장","evidence_source":"출제자 제공 자료"}]}\n` +
-    `규칙: evidence는 자료에 있는 문장을 한 글자도 바꾸지 말고 그대로 복사한다. 선택지 4개는 서로 달라야 한다. ` +
-    `가능하면 '가장, 최초, 최고, 제일, 최대, 최소' 표현을 쓰지 않는다(쓰면 criterion에 무엇으로 언제 기준인지 적는다).\n\n자료:\n${sourceText}`;
+    `너는 시험 문제 출제자다. 아래 [자료]만 근거로 4지선다 문항 5개를 만들어라. JSON 객체 하나만 출력하고 설명은 쓰지 않는다.\n\n` +
+    `출력 형식:\n` +
+    `{"questions":[{"body":"질문","choices":["선택지1","선택지2","선택지3","선택지4"],"correct_choice":3,` +
+    `"criterion":"","evidence":"자료에서 그대로 복사한 문장 하나","evidence_source":"출제자 제공 자료"}]}\n\n` +
+    `좋은 문항의 조건(모두 지켜라):\n` +
+    `1. body는 반드시 의문문이다. "~는 무엇인가?", "~는 몇 개인가?", "~에 해당하는 것은?"처럼 무엇을 묻는지 분명해야 한다. 자료의 문장을 그대로 body로 쓰면 안 된다.\n` +
+    `2. body에 정답이 들어 있으면 안 된다. 정답은 선택지에서만 드러나야 한다.\n` +
+    `3. 선택지 4개는 같은 종류의 짧은 답(이름, 숫자, 용어 등)이다. 문장 전체나 같은 말을 되풀이한 것을 쓰지 않는다. 번호(1., ①)를 붙이지 않는다.\n` +
+    `4. 정답은 자료로 하나만 가려져야 한다. 나머지 3개는 그럴듯하지만 자료에 비추어 분명히 틀린 보기여야 한다.\n` +
+    `5. 정답 위치(correct_choice, 1~4)는 문항마다 다르게 둔다.\n` +
+    `6. evidence는 자료에 있는 문장 하나를 한 글자도 바꾸지 말고 그대로 복사한다. 그 문장만 읽고도 정답이 확인되어야 한다.\n` +
+    `7. '가장, 최초, 최고, 제일, 최대, 최소'가 body나 선택지에 들어가면 criterion에 무엇으로 재는지 적는다(예: "면적 기준"). 들어가지 않으면 criterion은 빈 문자열이다.\n` +
+    `8. 서로 다른 문장에서 문항을 만들어 같은 내용을 반복하지 않는다. 자료에 없는 사실을 쓰지 않는다.\n\n` +
+    `예시(자료가 "태양계에는 여덟 개의 행성이 있다."일 때):\n` +
+    `{"body":"태양계에 있는 행성은 모두 몇 개인가?","choices":["여섯 개","일곱 개","여덟 개","아홉 개"],"correct_choice":3,` +
+    `"criterion":"","evidence":"태양계에는 여덟 개의 행성이 있다.","evidence_source":"출제자 제공 자료"}\n\n` +
+    `[자료]\n${sourceText}`;
 
   // 무료 모델만 쓴다. OPENROUTER_MODEL(쉼표로 여러 개)로 바꿔도 ":free" 모델이나 openrouter/free 만 허용한다.
   const models = (process.env.OPENROUTER_MODEL ? process.env.OPENROUTER_MODEL.split(",") : FREE_MODELS)
@@ -104,7 +116,7 @@ export async function aiDraft(contestId: string, sourceText: string): Promise<R>
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ models, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ models, temperature: 0.3, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) return fail(`AI 서비스 응답 ${res.status}`);
@@ -122,20 +134,39 @@ export async function aiDraft(contestId: string, sourceText: string): Promise<R>
     return fail("AI 응답을 읽지 못함");
   }
 
+  // 모델이 만든 것을 그대로 저장하지 않고 쓸 만한지 걸러 낸다(걸러진 개수는 알려 준다).
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  const src = norm(sourceText);
+  const questionLike = /[?？]\s*$|(가|까|나|니|냐)\s*$|무엇|어느|몇|누구|어디|언제|어떤|해당하는/;
   let made = 0;
-  for (const d of drafts.slice(0, 5)) {
-    const choices = Array.isArray(d.choices) ? d.choices.map(String) : [];
+  let skipped = 0;
+  for (const d of drafts.slice(0, 8)) {
+    if (made >= 5) break;
+    const choices = Array.isArray(d.choices) ? d.choices.map((c) => norm(String(c))) : [];
     const correct = Number(d.correct_choice);
-    if (typeof d.body !== "string" || choices.length !== 4 || !(correct >= 1 && correct <= 4)) continue;
+    const body = typeof d.body === "string" ? norm(d.body) : "";
+    const evidence = norm(String(d.evidence ?? ""));
+    const answer = choices[correct - 1] ?? "";
+    const ok =
+      body.length > 0 &&
+      choices.length === 4 &&
+      choices.every((c) => c.length > 0) &&
+      new Set(choices).size === 4 &&
+      correct >= 1 && correct <= 4 &&
+      questionLike.test(body) &&            // 무엇을 묻는 질문 형태여야 함
+      body !== evidence && !src.split(/(?<=[.?!])\s+/).includes(body) && // 자료 문장을 그대로 본문으로 쓴 것 제외
+      !(answer.length >= 2 && body.includes(answer)) && // 본문에 정답이 들어 있으면 제외
+      evidence.length > 0 && src.includes(evidence);    // 근거 문장이 자료에 그대로 있어야 함
+    if (!ok) { skipped++; continue; }
     const { error } = await supabase.rpc("qz_save_question", {
-      p_contest_id: contestId, p_id: null, p_body: d.body, p_choices: choices, p_correct: correct,
-      p_criterion: String(d.criterion ?? ""), p_evidence: String(d.evidence ?? ""),
-      p_evidence_source: String(d.evidence_source ?? ""),
+      p_contest_id: contestId, p_id: null, p_body: body, p_choices: choices, p_correct: correct,
+      p_criterion: String(d.criterion ?? ""), p_evidence: evidence,
+      p_evidence_source: String(d.evidence_source ?? "") || "출제자 제공 자료",
     });
-    if (!error) made++;
+    if (error) skipped++; else made++;
   }
-  if (made === 0) return fail("쓸 수 있는 초안이 없음");
-  return { ok: true, result: `초안: ${made}개를 만들었습니다. 근거와 판단 기준을 확인한 뒤 승인하세요` };
+  if (made === 0) return fail("쓸 수 있는 초안이 없음. 다시 눌러 보거나 직접 넣으세요");
+  return { ok: true, result: `초안: ${made}개를 만들었습니다${skipped ? `(형식이 맞지 않는 ${skipped}개는 걸렀습니다)` : ""}. 질문·보기·근거를 직접 읽고 확인한 뒤 승인하세요` };
 }
 
 export async function startAttempt(contestId: string): Promise<R> {
