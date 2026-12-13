@@ -1,6 +1,7 @@
 // 작성: 2026-12-13 14:45 (KST)
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import SubmitButton from "@/components/SubmitButton";
 
 async function setRole(formData: FormData) {
   "use server";
@@ -36,7 +37,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           <label><input type="radio" name="role" value="player" defaultChecked /> 응시자</label>
           <label><input type="radio" name="role" value="setter" /> 출제자</label>
         </fieldset>
-        <button type="submit">정하기</button>
+        <SubmitButton pendingText="저장 중… 잠시만 기다려 주세요">정하기</SubmitButton>
       </form>
       {sp.error && <p role="alert">{sp.error}</p>}
     </section>

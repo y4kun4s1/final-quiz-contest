@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import SubmitButton from "./SubmitButton";
 
 async function logout() {
   "use server";
@@ -20,7 +21,7 @@ export default async function Header() {
           <>
             <span>{profile ? `${profile.display_name} (${profile.role === "setter" ? "출제자" : "응시자"})` : "역할 미정"}</span>
             <form action={logout}>
-              <button type="submit" data-testid="logout">로그아웃</button>
+              <SubmitButton data-testid="logout" pendingText="로그아웃 중…">로그아웃</SubmitButton>
             </form>
           </>
         ) : (
