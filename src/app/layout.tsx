@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ResultProvider } from "@/components/ResultProvider";
 import LoadingPopup from "@/components/LoadingPopup";
+import SessionSync from "@/components/SessionSync";
 
 const sans = Noto_Sans_KR({ weight: ["400", "500", "600", "700", "800"], display: "swap", preload: false, variable: "--font-sans" });
 // 제목용 굵고 좁은 글꼴, 영문 작은 라벨용 글꼴
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main>{children}</main>
         </ResultProvider>
         <LoadingPopup />
+        <SessionSync />
         <Footer />
       </body>
     </html>
