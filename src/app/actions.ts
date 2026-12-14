@@ -19,6 +19,17 @@ export async function createContest(title: string, starts: string, ends: string)
   return { ok: true, result: "저장: 대회를 만들었습니다", id: data as string };
 }
 
+// 시작 전 대회의 이름·시작·종료 시각을 고친다. 시작 뒤·남의 대회·길이 위반은 DB(트리거와 RPC)가 막는다.
+export async function updateContest(id: string, title: string, starts: string, ends: string): Promise<R> {
+  const s = toIsoKst(starts);
+  const e = toIsoKst(ends);
+  if (!title.trim() || !s || !e) return { ok: false, result: "막힘: 이름과 시작·종료 시각을 모두 올바르게 적어야 합니다" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("qz_update_contest", { p_id: id, p_title: title, p_starts: s, p_ends: e });
+  if (error) return { ok: false, result: blocked(error.message) };
+  return { ok: true, result: "저장: 대회의 이름과 시각을 고쳤습니다" };
+}
+
 export async function saveSource(contestId: string, text: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("qz_save_source", { p_contest_id: contestId, p_text: text });

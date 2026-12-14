@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { fmtKst } from "@/lib/time";
 import SetterPanel, { type Q } from "@/components/SetterPanel";
 import StartButton from "@/components/StartButton";
+import ContestEditForm from "@/components/ContestEditForm";
 import Hero from "@/components/Hero";
 
 export const maxDuration = 60; // AI 초안 호출이 길어질 수 있음
@@ -55,6 +56,14 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
       {/* 출제자 */}
       {c.is_owner && (
         <>
+          {!started && (
+            <ContestEditForm
+              id={id}
+              title={c.title}
+              starts={fmtKst(c.starts_at).replace(" ", "T")}
+              ends={fmtKst(c.ends_at).replace(" ", "T")}
+            />
+          )}
           <h2>문항 관리</h2>
           <SetterPanel contestId={id} started={started} sourceText={c.source_text ?? ""} questions={questions} />
           <h2>응시 목록</h2>
