@@ -1,5 +1,8 @@
 -- 작성: 2026-12-13 15:10 (KST)
--- Supabase에 마이그레이션 qz_schema_v1로 적용해 시험했다(docs/test-results/db-rules-1.md). 이 파일은 그 정의와 같다.
+-- Supabase에 마이그레이션 qz_schema_v1로 적용해 시험했다(docs/test-results/db-rules-1.md).
+-- 이 파일은 DB의 supabase_migrations.schema_migrations에 저장된 그 마이그레이션 원문과, 주석과 빈 줄을 뺀 뒤
+-- 줄 단위로 비교해 실행되는 SQL이 같음을 확인했다(2026-12-14, 543줄, 다른 곳은 줄 끝 설명 주석 3줄뿐).
+-- 적용 뒤 SQL로 직접 바꾼 정의가 없는지는 함수 목록·권한 조회로만 확인했고, 정의 전체를 다시 비교하지는 않았다.
 -- 마감 판에서는 MCP로 실제 DB에서 내보낸 정의로 교체한다(공고 2.7.2항).
 --
 -- 설계 요약
